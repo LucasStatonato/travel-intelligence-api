@@ -12,12 +12,13 @@ Em desenvolvimento.
 - Versionamento da API
 - Health check
 - Busca de cidades e localidades
-- Integração com a Open-Meteo Geocoding API
+- Consulta de condições climáticas atuais
+- Previsão diária de até 16 dias
+- Integração com Open-Meteo
 - Validação de parâmetros
 - Tratamento de falhas externas
 - Schemas de resposta com Pydantic
 - Documentação Swagger e ReDoc
-
 
 ## Endpoints atuais
 
@@ -26,6 +27,7 @@ Em desenvolvimento.
 | GET | `/api/v1/` | Informações da aplicação |
 | GET | `/api/v1/health` | Verificação de saúde |
 | GET | `/api/v1/locations/search` | Pesquisa de localidades |
+| GET | `/api/v1/weather` | Consulta de clima por cidade |
 | GET | `/docs` | Documentação Swagger |
 | GET | `/redoc` | Documentação ReDoc |
 
@@ -35,12 +37,23 @@ app/
 ├── api/
 │   ├── routes/
 │   │   ├── health.py
-│   │   └── root.py
+│   │   ├── locations.py
+│   │   ├── root.py
+│   │   └── weather.py
 │   └── router.py
+├── clients/
+│   ├── open_meteo_geocoding.py
+│   └── open_meteo_weather.py
 ├── core/
-│   └── config.py
+│   ├── config.py
+│   └── exceptions.py
 ├── schemas/
-│   └── health.py
+│   ├── health.py
+│   ├── location.py
+│   └── weather.py
+├── services/
+│   ├── location.py
+│   └── weather.py
 └── main.py
 
 ## Tecnologias
@@ -54,6 +67,9 @@ app/
 
 -- http
 GET /api/v1/locations/search?name=Olimpia&limit=5
+
+-- consultar previsão tempo:
+GET /api/v1/weather?city=Olimpia&forecast_days=7
 
 ## Exemplo de resposta:
 {
@@ -77,6 +93,12 @@ GET /api/v1/locations/search?name=Olimpia&limit=5
 ## Integrações externas
 
 - Open-Meteo Geocoding API: pesquisa de cidades e coordenadas
+
+## Limitações atuais
+
+- A consulta meteorológica utiliza o primeiro resultado encontrado para a cidade.
+- Cidades com nomes duplicados ainda não podem ser filtradas por estado ou país.
+- As informações dependem da disponibilidade das APIs externas.
 
 ## Como executar
 

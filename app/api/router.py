@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.routes import health, locations, root
+from app.api.routes import health, locations, root, weather
 
 api_router = APIRouter()
 
@@ -17,4 +17,9 @@ api_router.include_router(
 api_router.include_router(
     locations.router,
     tags=["Locations"],
+)
+
+api_router.include_router(
+    weather.router,
+    tags=["Weather"],
 )
