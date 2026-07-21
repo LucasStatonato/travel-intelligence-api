@@ -1,22 +1,22 @@
 from fastapi import FastAPI
 
-app = FastAPI(
-    title="Travel Intelligence API",
-    description="API para consulta e análise inteligente de viagens.",
-    version="0.1.0",
-)
+from app.api.router import api_router
+from app.core.config import settings
 
 
-@app.get("/")
-def root() -> dict[str, str]:
-    return {
-        "message": "Travel Intelligence API está funcionando!",
-        "version": "0.1.0",
-    }
+def create_application() -> FastAPI:
+    application = FastAPI(
+        title=settings.PROJECT_NAME,
+        description=settings.PROJECT_DESCRIPTION,
+        version=settings.VERSION,
+    )
+
+    application.include_router(
+        api_router,
+        prefix=settings.API_V1_PREFIX,
+    )
+
+    return application
 
 
-@app.get("/health")
-def health_check() -> dict[str, str]:
-    return {
-        "status": "healthy",
-    }
+app = create_application()
