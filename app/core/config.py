@@ -3,8 +3,14 @@ class Settings:
     PROJECT_DESCRIPTION: str = (
         "API para consulta e análise inteligente de viagens."
     )
-    VERSION: str = "0.2.0"
+    VERSION: str = "0.3.0"
     API_V1_PREFIX: str = "/api/v1"
+
+    OPEN_METEO_GEOCODING_URL: str = (
+        "https://geocoding-api.open-meteo.com/v1"
+    )
+
+    EXTERNAL_API_TIMEOUT_SECONDS: float = 10.0
 
 
 settings = Settings()
