@@ -26,24 +26,46 @@ class WeatherService:
         self,
         city: str,
         forecast_days: int,
+        *,
+        country_code: str | None = None,
+        state: str | None = None,
     ) -> WeatherResponse:
         location_search = await self.location_service.search(
             name=city,
             limit=1,
+            country_code=country_code,
+            state=state,
         )
 
-        location = location_search.results[0]
+        return await self._get_weather(location_search.results[0], forecast_days)
 
-        forecast = await self.weather_client.get_forecast(
+    async def get_weather_by_id(
+        self, location_id: int, forecast_days: int
+    ) -> WeatherResponse:
+        location = await self.location_service.get_by_id(location_id)
+        return await self._get_weather(location, forecast_days)
+
+    async def get_daily_forecast(
+        self, location: LocationResponse, forecast_days: int
+    ) -> list[DailyWeatherResponse]:
+        forecast = await self._get_forecast(location, forecast_days, include_current=False)
+        return self._build_daily_forecast(forecast.get("daily"))
+
+    async def _get_weather(
+        self, location: LocationResponse, forecast_days: int
+    ) -> WeatherResponse:
+        forecast = await self._get_forecast(location, forecast_days)
+        return self._build_response(location, forecast)
+
+    async def _get_forecast(
+        self, location: LocationResponse, forecast_days: int, *, include_current: bool = True
+    ) -> dict[str, Any]:
+        return await self.weather_client.get_forecast(
             latitude=location.latitude,
             longitude=location.longitude,
             timezone=location.timezone,
             forecast_days=forecast_days,
-        )
-
-        return self._build_response(
-            location=location,
-            forecast=forecast,
+            include_current=include_current,
         )
 
     def _build_response(
@@ -54,7 +76,7 @@ class WeatherService:
         current = forecast.get("current")
         daily = forecast.get("daily")
 
-        if not current or not daily:
+        if not current:
             raise ExternalAPIError(
                 "A API meteorológica não retornou a previsão esperada."
             )
@@ -89,7 +111,7 @@ class WeatherService:
 
     def _build_daily_forecast(
         self,
-        daily: dict[str, list[Any]],
+        daily: Any,
     ) -> list[DailyWeatherResponse]:
         required_fields = [
             "time",
@@ -101,7 +123,9 @@ class WeatherService:
             "wind_speed_10m_max",
         ]
 
-        if not all(field in daily for field in required_fields):
+        if not isinstance(daily, dict) or not all(
+            isinstance(daily.get(field), list) for field in required_fields
+        ):
             raise ExternalAPIError(
                 "A previsão diária retornou dados incompletos."
             )
@@ -116,25 +140,18 @@ class WeatherService:
                 "A previsão diária retornou dados inconsistentes."
             )
 
-        return [
-            DailyWeatherResponse(
-                date=date.fromisoformat(daily["time"][index]),
-                weather_code=daily["weather_code"][index],
-                minimum_temperature=daily[
-                    "temperature_2m_min"
-                ][index],
-                maximum_temperature=daily[
-                    "temperature_2m_max"
-                ][index],
-                precipitation_probability=daily[
-                    "precipitation_probability_max"
-                ][index],
-                precipitation_sum=daily[
-                    "precipitation_sum"
-                ][index],
-                wind_speed_max=daily[
-                    "wind_speed_10m_max"
-                ][index],
-            )
-            for index in range(len(daily["time"]))
-        ]
+        try:
+            return [
+                DailyWeatherResponse(
+                    date=date.fromisoformat(day),
+                    weather_code=daily["weather_code"][index],
+                    minimum_temperature=daily["temperature_2m_min"][index],
+                    maximum_temperature=daily["temperature_2m_max"][index],
+                    precipitation_probability=daily["precipitation_probability_max"][index],
+                    precipitation_sum=daily["precipitation_sum"][index],
+                    wind_speed_max=daily["wind_speed_10m_max"][index],
+                )
+                for index, day in enumerate(daily["time"])
+            ]
+        except (TypeError, ValueError) as exc:
+            raise ExternalAPIError("A previsão diária retornou dados inválidos.") from exc

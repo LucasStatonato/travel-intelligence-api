@@ -21,22 +21,14 @@ class OpenMeteoWeatherClient:
         longitude: float,
         timezone: str,
         forecast_days: int = 7,
+        *,
+        include_current: bool = True,
     ) -> dict[str, Any]:
         params = {
             "latitude": latitude,
             "longitude": longitude,
             "timezone": timezone,
             "forecast_days": forecast_days,
-            "current": ",".join(
-                [
-                    "temperature_2m",
-                    "relative_humidity_2m",
-                    "apparent_temperature",
-                    "precipitation",
-                    "weather_code",
-                    "wind_speed_10m",
-                ]
-            ),
             "daily": ",".join(
                 [
                     "weather_code",
@@ -48,6 +40,17 @@ class OpenMeteoWeatherClient:
                 ]
             ),
         }
+        if include_current:
+            params["current"] = ",".join(
+                [
+                    "temperature_2m",
+                    "relative_humidity_2m",
+                    "apparent_temperature",
+                    "precipitation",
+                    "weather_code",
+                    "wind_speed_10m",
+                ]
+            )
 
         try:
             async with httpx.AsyncClient(
@@ -77,8 +80,11 @@ class OpenMeteoWeatherClient:
             ) from exc
 
         try:
-            return response.json()
+            data = response.json()
         except ValueError as exc:
             raise ExternalAPIError(
                 "A API meteorológica retornou dados inválidos."
             ) from exc
+        if not isinstance(data, dict):
+            raise ExternalAPIError("A API meteorológica retornou dados inválidos.")
+        return data

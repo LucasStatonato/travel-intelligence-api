@@ -1,6 +1,8 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Query, status
 
-from app.schemas.location import LocationSearchResponse
+from app.schemas.location import LocationSearchQuery, LocationSearchResponse
 from app.services.location import LocationService
 
 router = APIRouter(prefix="/locations")
@@ -17,22 +19,13 @@ router = APIRouter(prefix="/locations")
     ),
 )
 async def search_locations(
-    name: str = Query(
-        min_length=2,
-        max_length=100,
-        examples=["Olímpia"],
-        description="Nome da cidade ou localidade.",
-    ),
-    limit: int = Query(
-        default=10,
-        ge=1,
-        le=20,
-        description="Quantidade máxima de resultados.",
-    ),
+    query: Annotated[LocationSearchQuery, Query()],
 ) -> LocationSearchResponse:
     service = LocationService()
 
     return await service.search(
-        name=name.strip(),
-        limit=limit,
+        name=query.name.strip(),
+        limit=query.limit,
+        country_code=query.country_code,
+        state=query.state,
     )

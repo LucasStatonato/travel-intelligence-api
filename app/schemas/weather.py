@@ -2,6 +2,26 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, Field
 
+from app.schemas.location import LocationFilters
+
+
+MAX_FORECAST_DAYS = 16
+
+
+class WeatherQuery(LocationFilters):
+    city: str = Field(
+        min_length=2,
+        max_length=100,
+        examples=["Olímpia"],
+        description="Nome da cidade pesquisada.",
+    )
+    forecast_days: int = Field(
+        default=7,
+        ge=1,
+        le=MAX_FORECAST_DAYS,
+        description="Quantidade de dias da previsão.",
+    )
+
 
 class CurrentWeatherResponse(BaseModel):
     time: datetime
